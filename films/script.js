@@ -1126,3 +1126,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: false });
   });
 })();
+
+// Cloudflare Worker on the route that serves your streams, e.g. cdn.example.com/hls/*
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Range, Origin, Accept",
+  "Access-Control-Expose-Headers": "Content-Length, Content-Range",
+  "Access-Control-Max-Age": "86400",
+}
+
+export default {
+  async fetch(request) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS })
+    }
+    // Pass the request through to your origin, then add the CORS headers
+    const upstream = await fetch(request)
+    const response = new Response(upstream.body, upstream)
+    for (const [name, value] of Object.entries(CORS)) response.headers.set(name, value)
+    return response
+  },
+}
