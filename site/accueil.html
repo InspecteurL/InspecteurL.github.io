@@ -1349,7 +1349,10 @@ body {
   background: rgba(3, 4, 8, .82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  animation: hc-modal-fade-in .25s ease both;
+  animation: hc-modal-backdrop-in .65s cubic-bezier(.22, 1, .36, 1) both;
+}
+.hc-modal.is-closing {
+  animation: hc-modal-backdrop-out .6s ease both;
 }
 .hc-modal-panel {
   position: relative;
@@ -1363,7 +1366,10 @@ body {
   border: 1px solid rgba(255, 255, 255, .13);
   border-radius: 22px;
   box-shadow: 0 30px 100px rgba(0, 0, 0, .75), 0 0 45px rgba(229, 9, 20, .18);
-  animation: hc-modal-pop-in .42s cubic-bezier(.2, .8, .2, 1) both;
+  animation: hc-modal-pop-in .78s cubic-bezier(.16, 1, .3, 1) both;
+}
+.hc-modal.is-closing .hc-modal-panel {
+  animation: hc-modal-pop-out .68s cubic-bezier(.4, 0, .2, 1) both;
 }
 .hc-modal-art {
   position: relative;
@@ -1383,7 +1389,7 @@ body {
   position: absolute;
   inset: 0;
   object-fit: cover;
-  animation: hc-modal-image-in .7s ease both;
+  animation: hc-modal-image-in .9s ease both;
 }
 .hc-modal-content {
   align-self: center;
@@ -1539,10 +1545,19 @@ body {
 }
 .hc-modal-close:hover { transform: rotate(90deg); background: #e50914; }
 body.hc-modal-open { overflow: hidden; }
-@keyframes hc-modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-modal-backdrop-in {
+  from { opacity: 0; backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+}
+@keyframes hc-modal-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes hc-modal-pop-in {
-  from { opacity: 0; transform: translateY(28px) scale(.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateY(34px) scale(.92) rotateX(5deg); filter: blur(8px); }
+  68% { opacity: 1; transform: translateY(-2px) scale(1.005) rotateX(0); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateX(0); filter: blur(0); }
+}
+@keyframes hc-modal-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1) rotateX(0); filter: blur(0); }
+  to { opacity: 0; transform: translateY(22px) scale(.95) rotateX(-3deg); filter: blur(6px); }
 }
 @keyframes hc-modal-image-in { from { transform: scale(1.08); } to { transform: scale(1); } }
 @media (max-width: 650px) {
@@ -2424,6 +2439,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 <script>
 (function () {
   const modal = document.getElementById('contentModal');
+  const modalPanel = modal.querySelector('.hc-modal-panel');
   const modalImage = document.getElementById('hcModalImage');
   const modalType = document.getElementById('hcModalType');
   const modalTitle = document.getElementById('hcModalTitle');
@@ -2437,6 +2453,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalLink = document.getElementById('hcModalLink');
   let previousFocus = null;
   let modalRequestId = 0;
+  let closeTimer = null;
+  let closeAnimationHandler = null;
   const portraitCache = new Map();
 
   function addMeta(label, value, className) {
@@ -2684,16 +2702,39 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     previousFocus = document.activeElement;
+    modal.classList.remove('is-closing');
     modal.hidden = false;
     document.body.classList.add('hc-modal-open');
     modal.querySelector('.hc-modal-close').focus();
   }
 
-  function closeModal() {
+  function finishClose() {
     if (modal.hidden) return;
+    window.clearTimeout(closeTimer);
+    closeTimer = null;
+    if (closeAnimationHandler) {
+      modalPanel.removeEventListener('animationend', closeAnimationHandler);
+      closeAnimationHandler = null;
+    }
     modal.hidden = true;
+    modal.classList.remove('is-closing');
     document.body.classList.remove('hc-modal-open');
     if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+  }
+
+  function closeModal() {
+    if (modal.hidden || modal.classList.contains('is-closing')) return;
+    modal.classList.add('is-closing');
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finishClose();
+      return;
+    }
+
+    closeAnimationHandler = event => {
+      if (event.target === modalPanel && event.animationName === 'hc-modal-pop-out') finishClose();
+    };
+    modalPanel.addEventListener('animationend', closeAnimationHandler);
+    closeTimer = window.setTimeout(finishClose, 800);
   }
 
   document.addEventListener('click', function (event) {
@@ -2743,7 +2784,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 </body>
 </html>
-
 
 
 
