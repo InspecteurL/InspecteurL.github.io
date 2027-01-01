@@ -1336,6 +1336,172 @@ body {
 @media (max-width: 768px) {
   .install-prompt { right: 12px; bottom: 12px; }
 }
+
+/* Fiche de contenu */
+.hc-modal[hidden] { display: none; }
+.hc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 4, 8, .82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: hc-modal-fade-in .25s ease both;
+}
+.hc-modal-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(210px, 34%) 1fr;
+  width: min(900px, 100%);
+  max-height: min(680px, 90vh);
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(28, 27, 38, .98), rgba(11, 12, 17, .98));
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 22px;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .75), 0 0 45px rgba(229, 9, 20, .18);
+  animation: hc-modal-pop-in .42s cubic-bezier(.2, .8, .2, 1) both;
+}
+.hc-modal-art {
+  position: relative;
+  min-height: 390px;
+  overflow: hidden;
+  background: #17171d;
+}
+.hc-modal-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent 65%, rgba(14, 14, 20, .65)), linear-gradient(0deg, rgba(14, 14, 20, .45), transparent 45%);
+}
+.hc-modal-art img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  animation: hc-modal-image-in .7s ease both;
+}
+.hc-modal-content {
+  align-self: center;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 46px 42px 38px;
+}
+.hc-modal-type {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #ff777d;
+  font: 700 .75rem 'Poppins', sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.hc-modal-content h2 {
+  margin: 0 38px 18px 0;
+  font: 700 clamp(1.7rem, 4vw, 2.5rem)/1.15 'Poppins', sans-serif;
+}
+.hc-modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 24px;
+}
+.hc-modal-meta span {
+  padding: 7px 11px;
+  color: #e8e8ec;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  font: 500 .78rem 'Poppins', sans-serif;
+}
+.hc-modal-meta .hc-modal-rating {
+  color: #ffe28a;
+  background: rgba(255, 190, 50, .12);
+  border-color: rgba(255, 190, 50, .25);
+}
+.hc-modal-summary {
+  color: #c7c7ce;
+  font: 400 .95rem/1.8 'Poppins', sans-serif;
+  white-space: pre-line;
+}
+.hc-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.hc-modal-actions a,
+.hc-modal-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #fff;
+  font: 600 .85rem 'Poppins', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+.hc-modal-actions a {
+  background: linear-gradient(135deg, #ff4b55, #d90816);
+  box-shadow: 0 8px 24px rgba(229, 9, 20, .25);
+}
+.hc-modal-actions button {
+  background: rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .15);
+}
+.hc-modal-actions a:hover,
+.hc-modal-actions button:hover { transform: translateY(-2px); }
+.hc-modal-close {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+.hc-modal-close:hover { transform: rotate(90deg); background: #e50914; }
+body.hc-modal-open { overflow: hidden; }
+@keyframes hc-modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-modal-pop-in {
+  from { opacity: 0; transform: translateY(28px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hc-modal-image-in { from { transform: scale(1.08); } to { transform: scale(1); } }
+@media (max-width: 650px) {
+  .hc-modal { padding: 14px; }
+  .hc-modal-panel {
+    display: block;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 18px;
+  }
+  .hc-modal-art { min-height: 0; height: 34vh; max-height: 270px; }
+  .hc-modal-art::after { background: linear-gradient(0deg, rgba(14, 14, 20, .9), transparent 75%); }
+  .hc-modal-content { max-height: none; overflow: visible; padding: 20px 22px 26px; }
+  .hc-modal-content h2 { margin-right: 35px; }
+  .hc-modal-close { top: 12px; right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-modal, .hc-modal-panel, .hc-modal-art img { animation: none; }
+  .hc-modal-actions a, .hc-modal-actions button, .hc-modal-close { transition: none; }
+}
 </style>
 <script src="custom.js"></script>
     <script>
@@ -1479,6 +1645,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     results.forEach(item => {
       const div = document.createElement("div");
       div.className = "suggestion";
+      div.dataset.link = item.url;
       div.innerHTML = `
         <img src="${item.poster}" alt="${item.title}">
         <div>
@@ -2166,6 +2333,197 @@ document.addEventListener("DOMContentLoaded", async () => {
   else document.addEventListener('DOMContentLoaded', init);
 })();
     </script>
+
+<div class="hc-modal" id="contentModal" hidden>
+  <div class="hc-modal-panel" role="dialog" aria-modal="true" aria-labelledby="hcModalTitle" tabindex="-1">
+    <button class="hc-modal-close" type="button" aria-label="Fermer la fenêtre"><i class="fas fa-xmark"></i></button>
+    <div class="hc-modal-art" aria-hidden="true"><img id="hcModalImage" alt=""></div>
+    <div class="hc-modal-content">
+      <span class="hc-modal-type" id="hcModalType"></span>
+      <h2 id="hcModalTitle"></h2>
+      <div class="hc-modal-meta" id="hcModalMeta"></div>
+      <p class="hc-modal-summary" id="hcModalSummary"></p>
+      <div class="hc-modal-actions">
+        <a id="hcModalLink"><i class="fas fa-play"></i> Consulter la fiche</a>
+        <button class="hc-modal-dismiss" type="button">Continuer à explorer</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const modal = document.getElementById('contentModal');
+  const modalImage = document.getElementById('hcModalImage');
+  const modalType = document.getElementById('hcModalType');
+  const modalTitle = document.getElementById('hcModalTitle');
+  const modalMeta = document.getElementById('hcModalMeta');
+  const modalSummary = document.getElementById('hcModalSummary');
+  const modalLink = document.getElementById('hcModalLink');
+  let previousFocus = null;
+  let modalRequestId = 0;
+
+  function addMeta(label, value, className) {
+    if (!value) return;
+    const item = document.createElement('span');
+    item.textContent = label ? label + ' : ' + value : value;
+    if (className) item.className = className;
+    modalMeta.appendChild(item);
+  }
+
+  async function loadFicheDetails(url, requestId) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      let synopsis = '';
+      let duration = '';
+
+      doc.querySelectorAll('.fiche-info p').forEach(paragraph => {
+        const label = paragraph.querySelector('strong');
+        if (!label) return;
+        const name = label.textContent.trim().toLowerCase();
+        const value = paragraph.textContent.replace(label.textContent, '').trim();
+        if (name.startsWith('synopsis')) synopsis = value;
+        else if (name.startsWith('durée')) duration = value;
+      });
+
+      if (requestId !== modalRequestId || modal.hidden) return;
+      if (synopsis) modalSummary.textContent = synopsis;
+      const durationAlreadyShown = [...modalMeta.children]
+        .some(item => item.textContent.trim() === duration);
+      if (duration && !durationAlreadyShown && !modalMeta.querySelector('.hc-modal-duration')) {
+        addMeta('Durée', duration, 'hc-modal-duration');
+      }
+      if (!synopsis) {
+        modalSummary.textContent = 'Synopsis non disponible sur la fiche. Consultez la fiche pour plus de détails.';
+      }
+    } catch (error) {
+      console.warn('Fiche détaillée indisponible :', error);
+      if (requestId === modalRequestId && !modal.hidden) {
+        modalSummary.textContent = 'Description indisponible pour le moment. Consultez la fiche pour plus de détails.';
+      }
+    }
+  }
+
+  function openModal(source) {
+    const slide = source.closest('.hero-slide');
+    const card = source.closest('.movie-card');
+    const suggestion = source.closest('.suggestion');
+    const content = slide ? slide.querySelector('.hero-content') : card || suggestion;
+    if (!content) return;
+
+    const title = content.querySelector('h1, h3, h4');
+    const summary = content.querySelector('.hc-synopsis, .hero-content p, [data-synopsis]');
+    const image = content.querySelector('img');
+    const rating = content.querySelector('.rating');
+    const suggestionMeta = suggestion
+      ? (content.querySelector('span')?.textContent || '').split('•').map(value => value.trim())
+      : [];
+    const genre = suggestion ? suggestionMeta.slice(1).join(' • ')
+      : content.querySelector('.hc-genre, .movie-card p');
+    const catalog = content.closest('.catalog');
+    const category = slide ? 'À la une' : suggestion ? suggestionMeta[0] || 'Recherche' : catalog && catalog.querySelector('h2')
+      ? catalog.querySelector('h2').textContent.trim() : 'Sélection';
+    const link = slide
+      ? content.querySelector('a[href]')?.href
+      : suggestion ? suggestion.dataset.link
+      : card.classList.contains('coming-soon') ? '' : source.closest('a[href]')?.href || card.dataset.link || '';
+
+    const cleanTitle = title && title.cloneNode(true);
+    if (cleanTitle) cleanTitle.querySelectorAll('.rating').forEach(badge => badge.remove());
+    modalTitle.textContent = cleanTitle ? cleanTitle.textContent.replace(/\s+/g, ' ').trim() : 'Contenu';
+    modalType.textContent = category;
+    modalMeta.replaceChildren();
+    addMeta('', rating && rating.textContent.trim(), 'hc-modal-rating');
+    addMeta('Genre', typeof genre === 'string' ? genre : genre && genre.textContent.trim());
+
+    const release = card && card.dataset.release;
+    if (release) {
+      const releaseDate = new Date(release);
+      addMeta('Sortie prévue', Number.isNaN(releaseDate.getTime())
+        ? release : releaseDate.toLocaleDateString('fr-FR'));
+    }
+
+    const description = summary && (summary.dataset.synopsis || summary.textContent.trim());
+    modalSummary.textContent = description || 'Chargement des informations détaillées…';
+    modalImage.src = image ? image.currentSrc || image.src : '';
+    modalImage.alt = modalTitle.textContent;
+    modalLink.hidden = !link || link === '#';
+    if (link) modalLink.href = link;
+
+    const requestId = ++modalRequestId;
+    if (!description && link) {
+      const targetUrl = new URL(link, window.location.href);
+      const sameSite = targetUrl.origin === window.location.origin ||
+        (window.location.protocol === 'file:' && targetUrl.hostname === 'inspecteurl.github.io');
+      if (sameSite) loadFicheDetails(targetUrl.href, requestId);
+      else modalSummary.textContent = 'Retrouvez la description complète sur la fiche du contenu.';
+    } else if (!description) {
+      modalSummary.textContent = 'Retrouvez la description complète sur la fiche du contenu.';
+    }
+
+    previousFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('hc-modal-open');
+    modal.querySelector('.hc-modal-close').focus();
+  }
+
+  function closeModal() {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('hc-modal-open');
+    if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+  }
+
+  document.addEventListener('click', function (event) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    if (target.closest('.hc-modal-close, .hc-modal-dismiss') || target === modal) {
+      closeModal();
+      return;
+    }
+    const card = target.closest('.movie-card');
+    const suggestion = target.closest('.suggestion');
+    const slide = target.closest('.hero-slide.active');
+    if (card && (!card.classList.contains('coming-soon') || card.dataset.link)) {
+      event.preventDefault();
+      event.stopPropagation();
+      openModal(card);
+    } else if (suggestion) {
+      event.preventDefault();
+      event.stopPropagation();
+      openModal(suggestion);
+    } else if (slide) {
+      event.preventDefault();
+      event.stopPropagation();
+      openModal(slide);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (event) {
+    if (modal.hidden) return;
+    if (event.key === 'Escape') {
+      closeModal();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const focusable = [...modal.querySelectorAll('button:not([hidden]), a:not([hidden])')]
+        .filter(element => !element.disabled && element.getClientRects().length);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
