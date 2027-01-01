@@ -1427,6 +1427,67 @@ body {
   font: 400 .95rem/1.8 'Poppins', sans-serif;
   white-space: pre-line;
 }
+.hc-modal-credits {
+  display: grid;
+  gap: 20px;
+  margin-top: 24px;
+}
+.hc-modal-credit-group h3 {
+  margin: 0 0 10px;
+  color: #ff777d;
+  font: 700 .75rem 'Poppins', sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.hc-modal-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.hc-modal-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 165px;
+  max-width: 100%;
+  padding: 6px 11px 6px 6px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 999px;
+}
+.hc-modal-person-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, #71343f, #252b49);
+  border-radius: 50%;
+  font: 600 .78rem 'Poppins', sans-serif;
+}
+.hc-modal-person-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.hc-modal-person-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hc-modal-person-name {
+  overflow: hidden;
+  color: #ededf1;
+  font: 500 .75rem/1.35 'Poppins', sans-serif;
+  text-overflow: ellipsis;
+}
+.hc-modal-photo-credit {
+  color: #a7a7b2;
+  font: 400 .58rem/1.3 'Poppins', sans-serif;
+}
+.hc-modal-photo-credit a { color: inherit; text-decoration: underline; }
 .hc-modal-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2343,6 +2404,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       <h2 id="hcModalTitle"></h2>
       <div class="hc-modal-meta" id="hcModalMeta"></div>
       <p class="hc-modal-summary" id="hcModalSummary"></p>
+      <div class="hc-modal-credits" id="hcModalCredits" hidden>
+        <section class="hc-modal-credit-group" id="hcModalDirectorGroup" hidden>
+          <h3>Réalisation / création</h3>
+          <div class="hc-modal-people" id="hcModalDirectors"></div>
+        </section>
+        <section class="hc-modal-credit-group" id="hcModalActorsGroup" hidden>
+          <h3>Acteurs</h3>
+          <div class="hc-modal-people" id="hcModalActors"></div>
+        </section>
+      </div>
       <div class="hc-modal-actions">
         <a id="hcModalLink"><i class="fas fa-play"></i> Consulter la fiche</a>
         <button class="hc-modal-dismiss" type="button">Continuer à explorer</button>
@@ -2358,9 +2429,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalTitle = document.getElementById('hcModalTitle');
   const modalMeta = document.getElementById('hcModalMeta');
   const modalSummary = document.getElementById('hcModalSummary');
+  const modalCredits = document.getElementById('hcModalCredits');
+  const directorGroup = document.getElementById('hcModalDirectorGroup');
+  const directorsContainer = document.getElementById('hcModalDirectors');
+  const actorsGroup = document.getElementById('hcModalActorsGroup');
+  const actorsContainer = document.getElementById('hcModalActors');
   const modalLink = document.getElementById('hcModalLink');
   let previousFocus = null;
   let modalRequestId = 0;
+  const portraitCache = new Map();
 
   function addMeta(label, value, className) {
     if (!value) return;
@@ -2370,6 +2447,128 @@ document.addEventListener("DOMContentLoaded", async () => {
     modalMeta.appendChild(item);
   }
 
+  function renderPeople(group, container, people) {
+    container.replaceChildren();
+    group.hidden = people.length === 0;
+    people.forEach(person => {
+      const card = document.createElement('div');
+      card.className = 'hc-modal-person';
+
+      const avatar = document.createElement('span');
+      avatar.className = 'hc-modal-person-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = person.name.split(/\s+/).filter(Boolean)
+        .slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
+
+      const name = document.createElement('span');
+      name.className = 'hc-modal-person-name';
+      name.textContent = person.name;
+      const info = document.createElement('span');
+      info.className = 'hc-modal-person-info';
+      info.appendChild(name);
+      const credit = document.createElement('span');
+      credit.className = 'hc-modal-photo-credit';
+      credit.hidden = true;
+      info.appendChild(credit);
+      card.append(avatar, info);
+      container.appendChild(card);
+    });
+  }
+
+  function getPersonPortrait(name) {
+    if (portraitCache.has(name)) return portraitCache.get(name);
+
+    const request = (async () => {
+      try {
+        const articleUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/' +
+          encodeURIComponent(name.trim().replace(/\s+/g, '_'));
+        const articleResponse = await fetch(articleUrl);
+        if (articleResponse.status === 404) return null;
+        if (!articleResponse.ok) throw new Error('Wikipedia HTTP ' + articleResponse.status);
+
+        const article = await articleResponse.json();
+        const simplify = value => value.toLowerCase().normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+        if (!article.title || simplify(article.title) !== simplify(name)) return null;
+        if (!/(actor|actress|director|acteur|actrice)/i.test(article.description || '')) return null;
+
+        const source = article.originalimage && article.originalimage.source;
+        const thumbnail = article.thumbnail && article.thumbnail.source;
+        if (!source || !thumbnail) return null;
+
+        const fileName = decodeURIComponent(new URL(source).pathname.split('/').pop());
+        const params = new URLSearchParams({
+          action: 'query',
+          titles: 'File:' + fileName,
+          prop: 'imageinfo',
+          iiprop: 'url|extmetadata',
+          format: 'json',
+          origin: '*'
+        });
+        const commonsResponse = await fetch('https://commons.wikimedia.org/w/api.php?' + params);
+        if (!commonsResponse.ok) throw new Error('Wikimedia Commons HTTP ' + commonsResponse.status);
+        const commons = await commonsResponse.json();
+        const filePage = Object.values(commons.query.pages)[0];
+        const imageInfo = filePage && filePage.imageinfo && filePage.imageinfo[0];
+        const metadata = imageInfo && imageInfo.extmetadata;
+        const license = metadata && metadata.LicenseShortName && metadata.LicenseShortName.value;
+        const licenseUrl = metadata && metadata.LicenseUrl && metadata.LicenseUrl.value;
+        const sourceUrl = imageInfo && imageInfo.descriptionurl;
+        if (!license || !licenseUrl || !sourceUrl) return null;
+        const licenseLink = new URL(licenseUrl);
+        const sourceLink = new URL(sourceUrl);
+        if (licenseLink.protocol !== 'https:' || licenseLink.hostname !== 'creativecommons.org' ||
+            sourceLink.protocol !== 'https:' || sourceLink.hostname !== 'commons.wikimedia.org') return null;
+
+        const artistMarkup = metadata.Artist && metadata.Artist.value || '';
+        const artist = new DOMParser().parseFromString(artistMarkup, 'text/html')
+          .body.textContent.trim() || 'Wikimedia Commons';
+        return { image: thumbnail, artist, license, licenseUrl, sourceUrl };
+      } catch (error) {
+        console.warn('Portrait non disponible :', name, error);
+        return null;
+      }
+    })();
+
+    portraitCache.set(name, request);
+    return request;
+  }
+
+  function attachPortrait(container, index, person, portraitData) {
+    const card = container.children[index];
+    if (!card) return;
+
+    const avatar = card.querySelector('.hc-modal-person-avatar');
+    const credit = card.querySelector('.hc-modal-photo-credit');
+    const portrait = document.createElement('img');
+    portrait.alt = '';
+    portrait.onload = () => {
+      avatar.replaceChildren(portrait);
+      const sourceLink = document.createElement('a');
+      sourceLink.href = portraitData.sourceUrl;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener noreferrer';
+      sourceLink.textContent = portraitData.artist;
+      const licenseLink = document.createElement('a');
+      licenseLink.href = portraitData.licenseUrl;
+      licenseLink.target = '_blank';
+      licenseLink.rel = 'noopener noreferrer';
+      licenseLink.textContent = portraitData.license;
+      credit.append('Photo : ', sourceLink, ' · ', licenseLink);
+      credit.hidden = false;
+    };
+    portrait.onerror = () => console.warn('Portrait indisponible :', person.name);
+    portrait.src = portraitData.image;
+  }
+
+  async function addLicensedPortraits(container, people, requestId) {
+    const portraits = await Promise.all(people.map(person => getPersonPortrait(person.name)));
+    if (requestId !== modalRequestId || modal.hidden) return;
+    portraits.forEach((portrait, index) => {
+      if (portrait) attachPortrait(container, index, people[index], portrait);
+    });
+  }
+
   async function loadFicheDetails(url, requestId) {
     try {
       const response = await fetch(url);
@@ -2377,14 +2576,26 @@ document.addEventListener("DOMContentLoaded", async () => {
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       let synopsis = '';
       let duration = '';
+      let directors = [];
+      let actors = [];
+      const normalize = value => value.toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      const splitNames = value => value.split(/\s*(?:,|;|\||\/|\bet\b|&|\band\b)\s*/i)
+        .map(name => name.trim()).filter(Boolean).slice(0, 8);
 
       doc.querySelectorAll('.fiche-info p').forEach(paragraph => {
         const label = paragraph.querySelector('strong');
         if (!label) return;
-        const name = label.textContent.trim().toLowerCase();
+        const name = normalize(label.textContent.trim());
         const value = paragraph.textContent.replace(label.textContent, '').trim();
         if (name.startsWith('synopsis')) synopsis = value;
         else if (name.startsWith('durée')) duration = value;
+        else if (name.startsWith('realis') || name.startsWith('director') || name.startsWith('createur')) {
+          directors = splitNames(value);
+        } else if (name.startsWith('acteur') || name.startsWith('actrice') ||
+                   name.startsWith('casting') || name.startsWith('distribution') || name.startsWith('cast')) {
+          actors = splitNames(value);
+        }
       });
 
       if (requestId !== modalRequestId || modal.hidden) return;
@@ -2397,6 +2608,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!synopsis) {
         modalSummary.textContent = 'Synopsis non disponible sur la fiche. Consultez la fiche pour plus de détails.';
       }
+
+      const directorPeople = directors.map(name => ({ name }));
+      const actorPeople = actors.map(name => ({ name }));
+      renderPeople(directorGroup, directorsContainer, directorPeople);
+      renderPeople(actorsGroup, actorsContainer, actorPeople);
+      modalCredits.hidden = directors.length === 0 && actors.length === 0;
+      addLicensedPortraits(directorsContainer, directorPeople, requestId);
+      addLicensedPortraits(actorsContainer, actorPeople, requestId);
     } catch (error) {
       console.warn('Fiche détaillée indisponible :', error);
       if (requestId === modalRequestId && !modal.hidden) {
@@ -2443,6 +2662,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const description = summary && (summary.dataset.synopsis || summary.textContent.trim());
     modalSummary.textContent = description || 'Chargement des informations détaillées…';
+    modalCredits.hidden = true;
+    directorGroup.hidden = true;
+    actorsGroup.hidden = true;
+    directorsContainer.replaceChildren();
+    actorsContainer.replaceChildren();
     modalImage.src = image ? image.currentSrc || image.src : '';
     modalImage.alt = modalTitle.textContent;
     modalLink.hidden = !link || link === '#';
@@ -2519,10 +2743,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 </body>
 </html>
-
-
-
-
 
 
 
