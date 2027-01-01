@@ -1575,9 +1575,26 @@ body.hc-modal-open { overflow: hidden; }
   .hc-modal-close { top: 12px; right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hc-modal, .hc-modal-panel, .hc-modal-art img { animation: none; }
+  .hc-modal {
+    animation-name: hc-modal-reduced-fade-in;
+    animation-duration: .28s;
+  }
+  .hc-modal.is-closing { animation-name: hc-modal-reduced-fade-out; animation-duration: .22s; }
+  .hc-modal-panel {
+    animation-name: hc-modal-reduced-fade-in;
+    animation-duration: .3s;
+    filter: none;
+    transform: none;
+  }
+  .hc-modal.is-closing .hc-modal-panel {
+    animation-name: hc-modal-reduced-fade-out;
+    animation-duration: .22s;
+  }
+  .hc-modal-art img { animation: none; }
   .hc-modal-actions a, .hc-modal-actions button, .hc-modal-close { transition: none; }
 }
+@keyframes hc-modal-reduced-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hc-modal-reduced-fade-out { from { opacity: 1; } to { opacity: 0; } }
 </style>
 <script src="custom.js"></script>
     <script>
@@ -2725,11 +2742,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   function closeModal() {
     if (modal.hidden || modal.classList.contains('is-closing')) return;
     modal.classList.add('is-closing');
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finishClose();
-      return;
-    }
-
     closeAnimationHandler = event => {
       if (event.target === modalPanel && event.animationName === 'hc-modal-pop-out') finishClose();
     };
