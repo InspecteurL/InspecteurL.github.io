@@ -2406,14 +2406,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function openModal(source) {
-    const slide = source.closest('.hero-slide');
     const card = source.closest('.movie-card');
     const suggestion = source.closest('.suggestion');
-    const content = slide ? slide.querySelector('.hero-content') : card || suggestion;
+    const content = card || suggestion;
     if (!content) return;
 
-    const title = content.querySelector('h1, h3, h4');
-    const summary = content.querySelector('.hc-synopsis, .hero-content p, [data-synopsis]');
+    const title = content.querySelector('h3, h4');
+    const summary = content.querySelector('.hc-synopsis, [data-synopsis]');
     const image = content.querySelector('img');
     const rating = content.querySelector('.rating');
     const suggestionMeta = suggestion
@@ -2422,11 +2421,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const genre = suggestion ? suggestionMeta.slice(1).join(' • ')
       : content.querySelector('.hc-genre, .movie-card p');
     const catalog = content.closest('.catalog');
-    const category = slide ? 'À la une' : suggestion ? suggestionMeta[0] || 'Recherche' : catalog && catalog.querySelector('h2')
+    const category = suggestion ? suggestionMeta[0] || 'Recherche' : catalog && catalog.querySelector('h2')
       ? catalog.querySelector('h2').textContent.trim() : 'Sélection';
-    const link = slide
-      ? content.querySelector('a[href]')?.href
-      : suggestion ? suggestion.dataset.link
+    const link = suggestion ? suggestion.dataset.link
       : card.classList.contains('coming-soon') ? '' : source.closest('a[href]')?.href || card.dataset.link || '';
 
     const cleanTitle = title && title.cloneNode(true);
@@ -2485,7 +2482,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const card = target.closest('.movie-card');
     const suggestion = target.closest('.suggestion');
-    const slide = target.closest('.hero-slide.active');
     if (card && (!card.classList.contains('coming-soon') || card.dataset.link)) {
       event.preventDefault();
       event.stopPropagation();
@@ -2494,10 +2490,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       event.preventDefault();
       event.stopPropagation();
       openModal(suggestion);
-    } else if (slide) {
-      event.preventDefault();
-      event.stopPropagation();
-      openModal(slide);
     }
   }, true);
 
