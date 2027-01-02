@@ -188,7 +188,54 @@ document.addEventListener("DOMContentLoaded", () => {
       })
       .subscribe();
 
-    initUser().then(loadVotes);
+    initUser().then(() => {
+      loadVotes();
+    });
+  });
+});
+
+// ---------------------
+// ACTIVITÉ FILM — En cours de visionnage
+// ---------------------
+document.addEventListener("DOMContentLoaded", () => {
+  if (!location.pathname.includes("/films/")) return;
+
+  const SUPABASE_URL = "https://wuagahavmbugmnuzsouf.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind1YWdhaGF2bWJ1Z21udXpzb3VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2MDM2NTksImV4cCI6MjA2ODE3OTY1OX0.mjf9cUleV_oq8TsWeKvPVOJSGPc98AyGyfJeA-Tpvho";
+
+  import("https://esm.sh/@supabase/supabase-js@2").then(async ({ createClient }) => {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { data } = await supabase.auth.getUser();
+    const userId = data?.user?.id || null;
+    if (!userId) return;
+
+    async function updateMovieActivity() {
+      const heading = document.querySelector(".fiche-info h1");
+      const title = (heading?.textContent || document.title || "")
+        .replace(/\s*\(\d{4}\)\s*$/, "")
+        .replace(/\s*-\s*BNZ\s*$/, "")
+        .trim();
+      const poster = document.querySelector(".fiche img")?.src || null;
+      if (!title) return;
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          currently_watching: title,
+          episode_image: poster,
+          watching_url: location.href,
+          episode_number: null,
+          current_season: null,
+          last_seen_at: new Date().toISOString()
+        })
+        .eq("id", userId);
+
+      if (error) console.error("Erreur mise a jour activité film:", error);
+    }
+
+    document.querySelectorAll("#btnWatch, .btn-watch").forEach(button => {
+      button.addEventListener("click", updateMovieActivity);
+    });
   });
 });
 
