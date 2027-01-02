@@ -195,48 +195,93 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ---------------------
-// ACTIVITÉ FILM — En cours de visionnage
+// ACTIVITÉ DE VISIONNAGE — Films, séries et animes
 // ---------------------
 document.addEventListener("DOMContentLoaded", () => {
-  if (!location.pathname.includes("/films/")) return;
+  let pathname;
+  try {
+    pathname = decodeURIComponent(location.pathname).toLowerCase();
+  } catch (error) {
+    console.error("Impossible de lire le chemin de la fiche:", error);
+    return;
+  }
+
+  const isFilm = pathname.includes("/films/");
+  const supportsViewingActivity = isFilm ||
+    pathname.includes("/séries/") ||
+    pathname.includes("/series/") ||
+    pathname.includes("/animes/");
+  if (!supportsViewingActivity) return;
 
   const SUPABASE_URL = "https://wuagahavmbugmnuzsouf.supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind1YWdhaGF2bWJ1Z21udXpzb3VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2MDM2NTksImV4cCI6MjA2ODE3OTY1OX0.mjf9cUleV_oq8TsWeKvPVOJSGPc98AyGyfJeA-Tpvho";
+  const clientPromise = import("https://esm.sh/@supabase/supabase-js@2")
+    .then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_KEY));
 
-  import("https://esm.sh/@supabase/supabase-js@2").then(async ({ createClient }) => {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-    const { data } = await supabase.auth.getUser();
-    const userId = data?.user?.id || null;
+  async function getActivityUser(client) {
+    const { data, error } = await client.auth.getUser();
+    if (error) {
+      console.error("Erreur récupération utilisateur pour l'activité:", error);
+      return null;
+    }
+    return data?.user?.id || null;
+  }
+
+  if (isFilm) {
+    document.querySelectorAll("#btnWatch, .btn-watch").forEach(button => {
+      button.addEventListener("click", async () => {
+        const client = await clientPromise;
+        const userId = await getActivityUser(client);
+        if (!userId) return;
+
+        const heading = document.querySelector(".fiche-info h1");
+        const title = (heading?.textContent || document.title || "")
+          .replace(/\s*\(\d{4}\)\s*$/, "")
+          .replace(/\s*-\s*BNZ\s*$/, "")
+          .trim();
+        const poster = document.querySelector(".fiche img")?.src || null;
+        if (!title) return;
+
+        const { error } = await client
+          .from("profiles")
+          .update({
+            currently_watching: title,
+            episode_image: poster,
+            watching_url: location.href,
+            episode_number: null,
+            current_season: null,
+            last_seen_at: new Date().toISOString()
+          })
+          .eq("id", userId);
+
+        if (error) console.error("Erreur mise a jour activité film:", error);
+      });
+    });
+  }
+
+  document.addEventListener("click", async event => {
+    const target = event.target;
+    if (!(target instanceof Element) ||
+        !target.closest("#backButton, .back-button, .fermer-paysage")) return;
+
+    const client = await clientPromise;
+    const userId = await getActivityUser(client);
     if (!userId) return;
 
-    async function updateMovieActivity() {
-      const heading = document.querySelector(".fiche-info h1");
-      const title = (heading?.textContent || document.title || "")
-        .replace(/\s*\(\d{4}\)\s*$/, "")
-        .replace(/\s*-\s*BNZ\s*$/, "")
-        .trim();
-      const poster = document.querySelector(".fiche img")?.src || null;
-      if (!title) return;
+    const { error } = await client
+      .from("profiles")
+      .update({
+        currently_watching: null,
+        episode_image: null,
+        watching_url: null,
+        episode_number: null,
+        current_season: null,
+        last_seen_at: null
+      })
+      .eq("id", userId);
 
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          currently_watching: title,
-          episode_image: poster,
-          watching_url: location.href,
-          episode_number: null,
-          current_season: null,
-          last_seen_at: new Date().toISOString()
-        })
-        .eq("id", userId);
-
-      if (error) console.error("Erreur mise a jour activité film:", error);
-    }
-
-    document.querySelectorAll("#btnWatch, .btn-watch").forEach(button => {
-      button.addEventListener("click", updateMovieActivity);
-    });
-  });
+    if (error) console.error("Erreur effacement activité de visionnage:", error);
+  }, true);
 });
 
 // ---------------------
@@ -1153,23 +1198,3 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   `;
-  document.head.appendChild(style);
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const zone = document.getElementById("fallbackHoverZone");
-    const bouton = document.getElementById("backButton");
-    if (!zone || !bouton) return;
-
-    let minuteur;
-    zone.addEventListener("touchend", e => {
-      // évite que ce même toucher active aussitôt le bouton retour
-      e.preventDefault();
-      bouton.classList.remove("hide");
-      clearTimeout(minuteur);
-      clearTimeout(window.fallbackBtnHideTimeout);
-      minuteur = setTimeout(() => {
-        if (getComputedStyle(zone).display !== "none") bouton.classList.add("hide");
-      }, 3000);
-    }, { passive: false });
-  });
-})();
