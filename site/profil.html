@@ -524,13 +524,16 @@
       currently_watching: item.title,
       episode_image: item.img,
       watching_url: item.url,
+      episode_number: null,
+      current_season: null,
       last_seen_at: new Date().toISOString()
     }).eq('id', currentUser.id);
     if (error) { showToast('Erreur : '+error.message,'error'); return; }
     document.getElementById('catalogueSearch').value = '';
     document.getElementById('searchResults').classList.remove('open');
-    currentProfile = { ...currentProfile, currently_watching: item.title, episode_image: item.img, watching_url: item.url, last_seen_at: new Date().toISOString() };
+    currentProfile = { ...currentProfile, currently_watching: item.title, episode_image: item.img, watching_url: item.url, episode_number: null, current_season: null, last_seen_at: new Date().toISOString() };
     renderProfile(currentProfile);
+    await loadActivity();
     document.getElementById('watchingInfo').style.display = 'flex';
     document.getElementById('watchingTitle').textContent = item.title;
     document.getElementById('watchingEp').textContent = '';
@@ -574,7 +577,8 @@
       }
     }
 
-    await Promise.all([loadProfile(), loadStats(), loadActivity(), loadFollowers(), loadFollowing()]);
+    await loadProfile();
+    await Promise.all([loadStats(), loadActivity(), loadFollowers(), loadFollowing()]);
     if (!isOwnProfile && currentUser) await checkFollowStatus();
     if (isOwnProfile) document.getElementById('searchCatalogueWrap').style.display = 'block';
   }
@@ -631,18 +635,52 @@
     document.getElementById('statFollowing').textContent = following||0;
   }
 
+  function getMediaType(url, catalogueItem) {
+    const lowerUrl = (url || '').toLowerCase();
+    if (lowerUrl.includes('/animes/')) return 'Anime';
+    if (lowerUrl.includes('/séries/') || lowerUrl.includes('/series/')) return 'Série';
+    if (lowerUrl.includes('/films/')) return 'Film';
+    if (catalogueItem?.genre === 'Anime') return 'Anime';
+    return 'Contenu';
+  }
+
   async function loadActivity() {
     const { data: threads } = await sb.from('forum_threads').select('id,title,created_at').eq('author_id',viewedUserId).order('created_at',{ascending:false}).limit(5);
     const { data: comments } = await sb.from('forum_comments').select('id,content,created_at,thread_id,forum_threads(id,title)').eq('author_id',viewedUserId).order('created_at',{ascending:false}).limit(5);
     const items = [];
     (threads||[]).forEach(t => items.push({type:'thread', title:t.title, threadId:t.id, date:t.created_at}));
     (comments||[]).forEach(c => items.push({type:'comment', thread:c.forum_threads?.title, threadId:c.forum_threads?.id, date:c.created_at}));
+    if (currentProfile?.currently_watching && currentProfile?.last_seen_at) {
+      const catalogueItem = CATALOGUE.find(c => c.title === currentProfile.currently_watching);
+      const mediaUrl = currentProfile.watching_url || catalogueItem?.url || '';
+      items.push({
+        type:'watching',
+        title:currentProfile.currently_watching,
+        date:currentProfile.last_seen_at,
+        url:mediaUrl,
+        mediaType:getMediaType(mediaUrl, catalogueItem)
+      });
+    }
     items.sort((a,b) => new Date(b.date)-new Date(a.date));
     const feed = document.getElementById('activityFeed');
     const sujet = isOwnProfile ? 'Tu as' : (currentProfile?.username||'') + ' a';
     if (!items.length) { feed.innerHTML = '<div class="empty">Aucune activité récente.</div>'; return; }
     feed.innerHTML = items.slice(0,8).map(item => {
       const ago = timeAgo(item.date);
+      if (item.type === 'watching') {
+        const link = item.url || null;
+        const cls = link ? '' : 'no-link';
+        const tag = link ? `a href="${link}" target="_blank"` : 'div';
+        const endTag = link ? 'a' : 'div';
+        const message = isOwnProfile
+          ? `Tu as commencé à regarder <strong>${item.title}</strong>`
+          : `${currentProfile?.username||'Utilisateur'} a commencé à regarder <strong>${item.title}</strong>`;
+        return `
+          <${tag} class="activity-item ${cls}">
+            <div class="act-icon">${item.mediaType === 'Film' ? '▸' : item.mediaType === 'Anime' ? 'A' : 'S'}</div>
+            <div><div class="act-text">${message} <span style="color:var(--muted)">(${item.mediaType})</span></div><div class="act-time">${ago}</div></div>
+          </${endTag}>`;
+      }
       const link = item.threadId ? `forum.html?thread=${item.threadId}` : null;
       const cls = link ? '' : 'no-link';
       const tag = link ? `a href="${link}"` : 'div';
