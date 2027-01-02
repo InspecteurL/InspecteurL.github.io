@@ -622,6 +622,8 @@
   }
 
   let profileRealtimeChannel = null;
+  let activityPollTimer = null;
+  let activityPollInProgress = false;
 
   function setupProfileRealtime() {
     if (profileRealtimeChannel) {
@@ -642,6 +644,43 @@
         loadActivity();
       })
       .subscribe();
+
+    if (!activityPollTimer) {
+      activityPollTimer = setInterval(() => {
+        syncProfileActivity().catch(error => {
+          console.error('Erreur inattendue de synchronisation de l’activité:', error);
+        });
+      }, 2000);
+    }
+  }
+
+  async function syncProfileActivity() {
+    if (!viewedUserId || document.visibilityState === 'hidden' || activityPollInProgress) return;
+
+    activityPollInProgress = true;
+    try {
+      const { data, error } = await sb
+        .from('profiles')
+        .select('currently_watching,episode_image,watching_url,episode_number,current_season,last_seen_at')
+        .eq('id', viewedUserId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erreur de synchronisation de l’activité du profil:', error);
+        return;
+      }
+      if (!data) return;
+
+      const activityFields = ['currently_watching','episode_image','watching_url','episode_number','current_season','last_seen_at'];
+      const changed = activityFields.some(field => currentProfile?.[field] !== data[field]);
+      if (!changed) return;
+
+      currentProfile = { ...(currentProfile || {}), ...data };
+      renderProfile(currentProfile);
+      await loadActivity();
+    } finally {
+      activityPollInProgress = false;
+    }
   }
 
   async function loadProfile() {
@@ -684,6 +723,11 @@
           </div>
         </a>
         ${removeBtn}`;
+    } else {
+      document.getElementById('watchingInfo').style.display = 'none';
+      document.getElementById('watchingCard').innerHTML = '<div class="empty">Aucun contenu en cours.</div>';
+      document.getElementById('watchingTitle').textContent = '';
+      document.getElementById('watchingEp').textContent = '';
     }
   }
 
@@ -890,42 +934,3 @@
     if (column==='avatar_url') setAvatarImg(url); else setBannerImg(url);
     await sb.from('profiles').update({[column]:url}).eq('id',currentUser.id);
     showToast('Mis à jour.','success');
-  }
-
-  function setupUploads() {
-    document.getElementById('avatarWrap').onclick = () => document.getElementById('inputAvatar').click();
-    document.getElementById('bannerZone').onclick  = () => document.getElementById('inputBanner').click();
-    document.getElementById('inputAvatar').onchange = (e) => { if(e.target.files[0]) uploadFile(e.target.files[0],'profiles',`avatars/${currentUser.id}.${e.target.files[0].name.split('.').pop()}`,'avatar_url'); };
-    document.getElementById('inputBanner').onchange = (e) => { if(e.target.files[0]) uploadFile(e.target.files[0],'profiles',`banners/${currentUser.id}.${e.target.files[0].name.split('.').pop()}`,'banner_url'); };
-  }
-
-  function setAvatarImg(src) { document.getElementById('avatarImg').src=src; document.getElementById('avatarImg').style.display='block'; document.getElementById('avatarEl').classList.add('has-photo'); }
-  function setBannerImg(src) { const img=document.getElementById('bannerImg'); img.src=src; img.style.display='block'; }
-
-  function switchTab(name, btn) {
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-'+name).classList.add('active');
-    if (btn) btn.classList.add('active');
-  }
-  function openModal() { document.getElementById('editModal').classList.add('open'); }
-  function closeModal() { document.getElementById('editModal').classList.remove('open'); }
-  function closeModalOutside(e) { if (e.target.id==='editModal') closeModal(); }
-  function showToast(msg, type='success') {
-    const t = document.getElementById('toast');
-    t.textContent=msg; t.className=`toast ${type} show`;
-    setTimeout(()=>t.classList.remove('show'),3000);
-  }
-  function timeAgo(d) {
-    const s = (Date.now()-new Date(d))/1000;
-    if (s<60) return 'A l instant';
-    if (s<3600) return `Il y a ${Math.floor(s/60)} min`;
-    if (s<86400) return `Il y a ${Math.floor(s/3600)} h`;
-    return `Il y a ${Math.floor(s/86400)} j`;
-  }
-
-  init();
-</script>
-  <script src="mobile-nav.js"></script>
-</body>
-</html>
