@@ -478,6 +478,8 @@
     {title:"Jujutsu Kaisen",genre:"Anime",img:"https://media.themoviedb.org/t/p/w440_and_h660_face/aoJZMbn4WAaaEjqOP4r0F7lzpeP.jpg",url:"https://inspecteurl.github.io/animes/jjk.html"},
     {title:"Dragon Ball",genre:"Anime",img:"https://media.themoviedb.org/t/p/w440_and_h660_face/3sYSO2ZBGRKXxrl6E1WlxNVY0lE.jpg",url:"https://inspecteurl.github.io/animes/db.html"},
     {title:"Jojo's Bizarre Adventure",genre:"Anime",img:"https://media.themoviedb.org/t/p/w440_and_h660_face/nRfhgnDmmoJrTuUZBeDAo5OKUYU.jpg",url:"https://inspecteurl.github.io/animes/jojo.html"},
+    {title:"Cowboy Bebop",genre:"Anime",img:"",url:"https://inspecteurl.github.io/animes/cowboybebop.html"},
+    {title:"Souris City",genre:"Animation",img:"",url:"https://inspecteurl.github.io/films/souriscity.html"},
   ];
 
   function searchCatalogue(q) {
@@ -611,7 +613,7 @@
       if (p.current_season) ep += 'S'+p.current_season;
       if (p.episode_number) ep += ' E'+p.episode_number;
       document.getElementById('watchingEp').textContent = ep;
-      const url = p.watching_url || '#';
+      const url = resolveMediaUrl(p.currently_watching, p.watching_url);
       const removeBtn = isOwnProfile ? `<button onclick="removeWatching()" style="margin-top:.6rem;background:transparent;border:1px solid var(--accent2);color:var(--accent2);padding:.3rem .8rem;border-radius:6px;font-size:.75rem;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;">[ Retirer ]</button>` : '';
       document.getElementById('watchingCard').innerHTML = `
         <a class="watching-card" href="${url}" ${url !== '#' ? 'target="_blank"' : ''}>
@@ -645,6 +647,24 @@
     return 'Contenu';
   }
 
+  function normalizeMediaTitle(title) {
+    return (title || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'')
+      .replace(/\s*\(\d{4}\)\s*$/, '')
+      .replace(/\s*-\s*BNZ\s*$/i, '')
+      .replace(/\s+/g,' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function resolveMediaUrl(title, storedUrl) {
+    const normalizedTitle = normalizeMediaTitle(title);
+    const catalogueItem = CATALOGUE.find(c => normalizeMediaTitle(c.title) === normalizedTitle);
+    if (catalogueItem?.url) return catalogueItem.url;
+    return storedUrl || '#';
+  }
+
   async function loadActivity() {
     const { data: threads } = await sb.from('forum_threads').select('id,title,created_at').eq('author_id',viewedUserId).order('created_at',{ascending:false}).limit(5);
     const { data: comments } = await sb.from('forum_comments').select('id,content,created_at,thread_id,forum_threads(id,title)').eq('author_id',viewedUserId).order('created_at',{ascending:false}).limit(5);
@@ -652,8 +672,8 @@
     (threads||[]).forEach(t => items.push({type:'thread', title:t.title, threadId:t.id, date:t.created_at}));
     (comments||[]).forEach(c => items.push({type:'comment', thread:c.forum_threads?.title, threadId:c.forum_threads?.id, date:c.created_at}));
     if (currentProfile?.currently_watching && currentProfile?.last_seen_at) {
-      const catalogueItem = CATALOGUE.find(c => c.title === currentProfile.currently_watching);
-      const mediaUrl = currentProfile.watching_url || catalogueItem?.url || '';
+      const catalogueItem = CATALOGUE.find(c => normalizeMediaTitle(c.title) === normalizeMediaTitle(currentProfile.currently_watching));
+      const mediaUrl = resolveMediaUrl(currentProfile.currently_watching, currentProfile.watching_url);
       items.push({
         type:'watching',
         title:currentProfile.currently_watching,
