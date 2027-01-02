@@ -511,9 +511,10 @@
       last_seen_at: null
     }).eq('id', currentUser.id);
     if (error) { showToast('Erreur : ' + error.message, 'error'); return; }
-    currentProfile = { ...currentProfile, currently_watching: null, episode_image: null, watching_url: null };
+    currentProfile = { ...currentProfile, currently_watching: null, episode_image: null, watching_url: null, episode_number: null, current_season: null, last_seen_at: null };
     document.getElementById('watchingCard').innerHTML = '<div class="empty">Aucun contenu en cours.</div>';
     document.getElementById('watchingInfo').style.display = 'none';
+    await loadActivity();
     showToast('Contenu retiré.', 'success');
   }
   async function setWatching(idx) {
