@@ -1198,3 +1198,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   `;
+  document.head.appendChild(style);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const zone = document.getElementById("fallbackHoverZone");
+    const bouton = document.getElementById("backButton");
+    if (!zone || !bouton) return;
+
+    let minuteur;
+    zone.addEventListener("touchend", e => {
+      // évite que ce même toucher active aussitôt le bouton retour
+      e.preventDefault();
+      bouton.classList.remove("hide");
+      clearTimeout(minuteur);
+      clearTimeout(window.fallbackBtnHideTimeout);
+      minuteur = setTimeout(() => {
+        if (getComputedStyle(zone).display !== "none") bouton.classList.add("hide");
+      }, 3000);
+    }, { passive: false });
+  });
+})();
