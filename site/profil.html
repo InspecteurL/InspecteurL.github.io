@@ -616,8 +616,32 @@
 
     await loadProfile();
     await Promise.all([loadStats(), loadActivity(), loadFollowers(), loadFollowing()]);
+    setupProfileRealtime();
     if (!isOwnProfile && currentUser) await checkFollowStatus();
     if (isOwnProfile) document.getElementById('searchCatalogueWrap').style.display = 'block';
+  }
+
+  let profileRealtimeChannel = null;
+
+  function setupProfileRealtime() {
+    if (profileRealtimeChannel) {
+      sb.removeChannel(profileRealtimeChannel);
+      profileRealtimeChannel = null;
+    }
+
+    profileRealtimeChannel = sb
+      .channel(`profile-${viewedUserId}`)
+      .on('postgres_changes', {
+        event:'UPDATE',
+        schema:'public',
+        table:'profiles',
+        filter:`id=eq.${viewedUserId}`
+      }, payload => {
+        currentProfile = payload.new;
+        renderProfile(currentProfile);
+        loadActivity();
+      })
+      .subscribe();
   }
 
   async function loadProfile() {
