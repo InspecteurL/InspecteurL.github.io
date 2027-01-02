@@ -356,7 +356,7 @@
   }
 
   // ── CATALOGUE ─────────────────────────────────────────────────────
-  const CATALOGUE = [
+  let CATALOGUE = [
     {title:"Interstellar",genre:"Science-Fiction",img:"https://media.themoviedb.org/t/p/w440_and_h660_face/tYaC23U62BOJRNVIlFGT6iowEwj.jpg",url:"https://inspecteurl.github.io/films/interstellar.html"},
     {title:"Dragon",genre:"Fantastique",img:"https://www.themoviedb.org/t/p/w1280/515phfKCjq7zBEY2UoslEAoNgnW.jpg",url:"https://inspecteurl.github.io/films/dragon.html"},
     {title:"Scooby-Doo",genre:"Aventure",img:"https://image.tmdb.org/t/p/original/32bzh3HnRZdE8oM9pwfmGJUYnvl.jpg",url:"https://inspecteurl.github.io/films/scooby-dooun.html"},
@@ -480,6 +480,7 @@
     {title:"Jojo's Bizarre Adventure",genre:"Anime",img:"https://media.themoviedb.org/t/p/w440_and_h660_face/nRfhgnDmmoJrTuUZBeDAo5OKUYU.jpg",url:"https://inspecteurl.github.io/animes/jojo.html"},
     {title:"Cowboy Bebop",genre:"Anime",img:"",url:"https://inspecteurl.github.io/animes/cowboybebop.html"},
     {title:"Souris City",genre:"Animation",img:"",url:"https://inspecteurl.github.io/films/souriscity.html"},
+    {title:"Breaking Bad",genre:"Drame",img:"",url:"https://inspecteurl.github.io/séries/breakingbad.html"},
   ];
 
   function searchCatalogue(q) {
@@ -501,6 +502,38 @@
   }
   function showResults() { if (document.getElementById('catalogueSearch').value.trim()) document.getElementById('searchResults').classList.add('open'); }
   function hideResults() { document.getElementById('searchResults').classList.remove('open'); }
+
+  async function loadCatalogueFromPage() {
+    try {
+      const response = await fetch('catalogue.html', { cache: 'no-store' });
+      if (!response.ok) return;
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const cards = [...doc.querySelectorAll('.movieimg')];
+      if (!cards.length) return;
+
+      const dynamicCatalogue = cards.map(card => {
+        const title = (card.querySelector('h2')?.textContent || card.dataset.title || '').trim();
+        const link = card.querySelector('a[href]')?.getAttribute('href') || '';
+        if (!title || !link) return null;
+
+        const type = card.dataset.type || '';
+        const genre = card.dataset.genre || card.querySelector('span')?.textContent?.trim() || '';
+        const image = card.querySelector('img')?.getAttribute('src') || '';
+
+        return {
+          title,
+          genre: genre || type,
+          img: image,
+          url: new URL(link, response.url).href
+        };
+      }).filter(Boolean);
+
+      if (dynamicCatalogue.length) CATALOGUE = dynamicCatalogue;
+    } catch (error) {
+      console.warn('Catalogue du profil indisponible, liste locale utilisée.', error);
+    }
+  }
 
   async function removeWatching() {
     if (!isOwnProfile || !currentUser) return;
@@ -544,6 +577,7 @@
   }
 
   async function init() {
+    await loadCatalogueFromPage();
     const { data: { session } } = await sb.auth.getSession();
     const params = new URLSearchParams(window.location.search);
     viewedUserId = params.get('id') || session?.user?.id || null;
@@ -662,9 +696,26 @@
 
   function resolveMediaUrl(title, storedUrl) {
     const normalizedTitle = normalizeMediaTitle(title);
-    const catalogueItem = CATALOGUE.find(c => normalizeMediaTitle(c.title) === normalizedTitle);
+    let catalogueItem = CATALOGUE.find(c => normalizeMediaTitle(c.title) === normalizedTitle);
+    if (!catalogueItem) {
+      catalogueItem = CATALOGUE.find(c => {
+        const catalogueTitle = normalizeMediaTitle(c.title);
+        return catalogueTitle.length >= 4 &&
+          (normalizedTitle.includes(catalogueTitle) || catalogueTitle.includes(normalizedTitle));
+      });
+    }
     if (catalogueItem?.url) return catalogueItem.url;
-    return storedUrl || '#';
+
+    if (storedUrl && storedUrl !== '#') {
+      let storedName = '';
+      try {
+        storedName = normalizeMediaTitle(decodeURIComponent(new URL(storedUrl).pathname.split('/').pop().replace(/\.html$/i,'')));
+      } catch {}
+      if (storedName && (normalizedTitle.includes(storedName) || storedName.includes(normalizedTitle))) {
+        return storedUrl;
+      }
+    }
+    return '#';
   }
 
   async function loadActivity() {
